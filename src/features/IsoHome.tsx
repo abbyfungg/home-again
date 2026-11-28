@@ -16,7 +16,7 @@ import { Hammer, Settings, Shirt } from 'lucide-react'
 type Act = { icon: string; label: string; run: () => void }
 
 /** Resize an uploaded picture so it fits comfortably in localStorage. */
-function readImage(file: File, max = 520): Promise<string> {
+export function readImage(file: File, max = 520): Promise<string> {
   return new Promise((res, rej) => {
     const fr = new FileReader()
     fr.onload = () => {

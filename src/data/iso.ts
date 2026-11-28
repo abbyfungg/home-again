@@ -125,7 +125,7 @@ export const isoDef = (type: string): IsoDef => {
 export const isTemplate = (d: IsoDef) => !!d.tint
 export const ISO_CATS: { id: Cat; name: string; icon: string }[] = [
   { id: 'furniture', name: 'Furniture', icon: '🛏' }, { id: 'decor', name: 'Decor', icon: '🖼' }, { id: 'tech', name: 'Tech', icon: '📺' },
-  { id: 'toys', name: 'Toys', icon: '🧸' }, { id: 'stuff', name: 'My stuff', icon: '👕' }, { id: 'play', name: 'Play', icon: '🎈' }, { id: 'mine', name: 'Made by me', icon: '✎' },
+  { id: 'toys', name: 'Toys', icon: '🧸' }, { id: 'stuff', name: 'My stuff', icon: '👕' }, { id: 'play', name: 'Play', icon: '🎈' },
 ]
 
 let n = 0
