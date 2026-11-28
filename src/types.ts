@@ -72,6 +72,8 @@ export type Avatar = {
   style?: 'sweater' | 'tee'
 }
 export type IsoItem = { id: string; type: string; x: number; y: number; w: number; z?: number; flip?: boolean; tint?: string; paint?: string; label?: string; imageUrl?: string }
+/** Something the player made in the creation studio. It becomes a 3D cut-out in rooms. */
+export type Creation = { id: string; name: string; dataUrl: string; layer: 'floor' | 'wall' | 'surface'; w: number; from?: string; createdAt: string }
 export type HairCut = 'ponytail' | 'long' | 'curly' | 'spiky' | 'part'
 
 export type Player = {
@@ -166,4 +168,7 @@ export type GameState = {
   notices: Notice[]
   radio: { stationId: string; trackIndex: number }
   achievements: string[]
+  creations: Creation[]
+  xp: number
+  tasksDone: Record<string, string>
 }

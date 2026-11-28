@@ -1,4 +1,5 @@
 import type { IsoItem } from '../types'
+import { getState } from '../state/store'
 
 /**
  * The isometric sample room drawn by the team.
@@ -13,7 +14,7 @@ const box = (x: number, y: number, w: number, h: number) => ({ x: ((x + w / 2 - 
 export const FLOOR: [number, number][] = [[49.4, 52], [93, 73.6], [49.4, 95], [6, 72.8]]
 
 export type Layer = 'wall' | 'floor' | 'surface'
-export type Cat = 'furniture' | 'decor' | 'tech' | 'toys' | 'stuff' | 'play'
+export type Cat = 'furniture' | 'decor' | 'tech' | 'toys' | 'stuff' | 'play' | 'mine'
 export type IsoAction = 'door' | 'sleep' | 'window' | 'books' | 'water' | 'diary' | 'sit' | 'radio' | 'photo' | 'hug' | 'poster' | 'phone' | 'memories' | 'wardrobe' | 'play' | 'snack'
 export type IsoDef = { type: string; name: string; src: string; w: number; layer: Layer; cat: Cat; tint?: boolean; flat?: boolean; accent?: boolean; act?: IsoAction; blurb: string }
 
@@ -112,10 +113,18 @@ export const ISO_DEFS: IsoDef[] = [
   d('beachball', 'Beach ball', 8, 'floor', 'play', 'play', 'Never fully inflated.'),
   d('trampoline', 'Mini trampoline', 15, 'floor', 'play', 'play', 'Bounce until dinner.'),
 ]
-export const isoDef = (type: string) => ISO_DEFS.find((x) => x.type === type) ?? ISO_DEFS[0]
+export const isoDef = (type: string): IsoDef => {
+  if (type.startsWith('custom:')) {
+    const c = getState().creations.find((x) => 'custom:' + x.id === type)
+    if (c) return { type, name: c.name, src: c.dataUrl, w: c.w, layer: c.layer, cat: 'mine', blurb: 'You made this yourself.', act: c.layer === 'wall' ? 'memories' : 'hug', flat: c.layer === 'wall' }
+  }
+  return ISO_DEFS.find((x) => x.type === type) ?? ISO_DEFS[0]
+}
+/** Line-art items are templates: you colour them in before they go in your room. */
+export const isTemplate = (d: IsoDef) => !!d.tint
 export const ISO_CATS: { id: Cat; name: string; icon: string }[] = [
   { id: 'furniture', name: 'Furniture', icon: '🛏' }, { id: 'decor', name: 'Decor', icon: '🖼' }, { id: 'tech', name: 'Tech', icon: '📺' },
-  { id: 'toys', name: 'Toys', icon: '🧸' }, { id: 'stuff', name: 'My stuff', icon: '👕' }, { id: 'play', name: 'Play', icon: '🎈' },
+  { id: 'toys', name: 'Toys', icon: '🧸' }, { id: 'stuff', name: 'My stuff', icon: '👕' }, { id: 'play', name: 'Play', icon: '🎈' }, { id: 'mine', name: 'Made by me', icon: '✎' },
 ]
 
 let n = 0

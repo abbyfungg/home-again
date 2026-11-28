@@ -10,6 +10,7 @@ import { sfx } from '../audio/engine'
 import { Ico } from '../components/Icon'
 import { IsoRoom } from '../game/IsoRoom'
 import { sampleRoom } from '../data/iso'
+import { checkName, LIMITS } from '../data/names'
 
 const SAMPLE = sampleRoom()
 
@@ -60,13 +61,20 @@ export function Onboarding() {
   const [chapter, setChapter] = useState<LifeChapter>(tpl.chapter)
   const [entering, setEntering] = useState(false)
 
-  const next = () => { sfx('page'); setStep((s) => Math.min(3, s + 1)) }
+  const [warn, setWarn] = useState<string | null>(null)
+  const problem = step === 1 ? checkName(homeName, 'home') : step === 2 ? checkName(name, 'player') : null
+  const next = () => {
+    if (problem) { setWarn(problem); sfx('pop'); return }
+    setWarn(null); sfx('page'); setStep((s) => Math.min(3, s + 1))
+  }
   const back = () => { sfx('page'); setStep((s) => Math.max(0, s - 1)) }
   const enter = () => {
+    const bad = checkName(homeName, 'home') ? 1 : checkName(name, 'player') ? 2 : 0
+    if (bad) { setStep(bad); setWarn(checkName(bad === 1 ? homeName : name, bad === 1 ? 'home' : 'player')); return }
     setEntering(true)
     sfx('door')
     window.setTimeout(() => {
-      createPlayer({ displayName: name.trim() || 'Little one', avatar, templateId, homeName: homeName.trim() || `My ${tpl.name.toLowerCase()}`, regionId, chapter })
+      createPlayer({ displayName: name.trim(), avatar, templateId, homeName: homeName.trim(), regionId, chapter })
       go({ name: 'home' })
     }, 1400)
   }
@@ -103,7 +111,8 @@ export function Onboarding() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 20 }}>
                   <div>
                     <div className="label">Home name</div>
-                    <input aria-label="Home name" className="field" autoFocus value={homeName} onChange={(e) => setHomeName(e.target.value)} placeholder={`My ${tpl.name.toLowerCase()}`} style={{ fontSize: 22, fontFamily: 'var(--display)', marginTop: 6 }} maxLength={40} />
+                    <input aria-label="Home name" className="field" autoFocus value={homeName} onChange={(e) => { setHomeName(e.target.value); setWarn(null) }} placeholder={`My ${tpl.name.toLowerCase()}`} style={{ fontSize: 22, fontFamily: 'var(--display)', marginTop: 6 }} maxLength={LIMITS.home.max} aria-invalid={!!warn && step === 1} />
+                    <div className="label" style={{ marginTop: 4, opacity: 0.7 }}>{homeName.trim().length}/{LIMITS.home.max} · required</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                       {['The Blue Door', 'Room with the Glow Stars', 'Nana’s Place', 'Flat 14B', 'The Little Yellow House', 'Home, Sweet Home'].map((s) => <button key={s} className="btn sm" onClick={() => setHomeName(s)}>{s}</button>)}
                     </div>
@@ -133,7 +142,7 @@ export function Onboarding() {
                   </div>
                   <div>
                     <div className="label">Your name</div>
-                    <input aria-label="Your name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="What did everyone call you?" style={{ margin: '6px 0 14px' }} maxLength={24} />
+                    <input aria-label="Your name" className="field" value={name} onChange={(e) => { setName(e.target.value); setWarn(null) }} placeholder="What did everyone call you?" style={{ margin: '6px 0 14px' }} maxLength={LIMITS.player.max} aria-invalid={!!warn && step === 2} />
                     <AvatarEditor avatar={avatar} onChange={setAvatar} />
                   </div>
                 </div>
@@ -158,9 +167,18 @@ export function Onboarding() {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14 }}>
           <button className="btn" onClick={step === 0 ? () => go({ name: 'welcome' }) : back}>← {step === 0 ? 'Back' : 'Previous'}</button>
-          {step < 3 ? <button className="btn primary" onClick={next}>Next →</button> : <button className="btn primary lg" onClick={enter}><Ico e="🚪" /> Open the door</button>}
+          {step < 3 ? <button className="btn primary" onClick={next} aria-disabled={!!problem}>Next →</button> : <button className="btn primary lg" onClick={enter}><Ico e="🚪" /> Open the door</button>}
         </div>
 
+        <AnimatePresence>
+          {warn && (
+            <motion.div role="alertdialog" aria-live="assertive" className="paper-card onb-warn" initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}>
+              <div style={{ fontSize: 34 }}>✋</div>
+              <div><h3 style={{ margin: 0 }}>Wait a moment!</h3><p style={{ margin: '4px 0 0' }}>{warn}</p></div>
+              <button className="btn sm primary" onClick={() => setWarn(null)}>OK</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <AnimatePresence>
           {entering && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ position: 'absolute', inset: 0, background: '#FFE07A', display: 'grid', placeItems: 'center', zIndex: 10 }}>
