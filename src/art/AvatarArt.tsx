@@ -55,16 +55,17 @@ export function resolveAvatar(a: Avatar) {
   } as const
 }
 
-function Fill({ src, color, pos, base, image }: { src: string; color: string; pos: Pos; base: { w: number; h: number }; image?: string }) {
+function Fill({ src, color, pos, base, image, cut }: { src: string; color: string; pos: Pos; base: { w: number; h: number }; image?: string; cut?: number }) {
   const style: CSSProperties = {
+    clipPath: cut ? `inset(0 0 ${cut}% 0)` : undefined,
     position: 'absolute', left: `${(pos.x / base.w) * 100}%`, top: `${(pos.y / base.h) * 100}%`, width: `${(pos.w / base.w) * 100}%`, height: `${(pos.h / base.h) * 100}%`,
     background: image ? `url(${image}) center / 40% repeat, ${color}` : color,
     WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
   }
   return <div style={style} />
 }
-function Line({ src, pos, base }: { src: string; pos: Pos; base: { w: number; h: number } }) {
-  return <img src={src} alt="" draggable={false} style={{ position: 'absolute', left: `${(pos.x / base.w) * 100}%`, top: `${(pos.y / base.h) * 100}%`, width: `${(pos.w / base.w) * 100}%`, height: `${(pos.h / base.h) * 100}%`, pointerEvents: 'none' }} />
+function Line({ src, pos, base, cut }: { src: string; pos: Pos; base: { w: number; h: number }; cut?: number }) {
+  return <img src={src} alt="" draggable={false} style={{ clipPath: cut ? `inset(0 0 ${cut}% 0)` : undefined, position: 'absolute', left: `${(pos.x / base.w) * 100}%`, top: `${(pos.y / base.h) * 100}%`, width: `${(pos.w / base.w) * 100}%`, height: `${(pos.h / base.h) * 100}%`, pointerEvents: 'none' }} />
 }
 
 /** Hand-drawn character. `size` is the width in px; feet sit at the bottom edge. */
@@ -78,9 +79,14 @@ export function AvatarArt({ avatar, chapter = 'young-adult', walking, holding, e
   const op = outfit[a.body]
   const hairColor = chapter === 'later-life' ? '#D8D2CC' : a.hair
   const hp: Pos = hair
+  // only the hair above the shoulders is drawn in front of the clothes
+  const SHOULDER = 392
+  const cut = Math.max(0, Math.min(100, ((hp.y + hp.h - SHOULDER) / hp.h) * 100))
   return (
     <div className={walking ? 'walk-bob' : 'idle-bob'} style={fill ? { position: 'relative', width: '100%', aspectRatio: `${base.w} / ${base.h}` } : { position: 'relative', width: size, height: (size * base.h) / base.w }} aria-hidden>
       {hair.back && <Fill src={hair.back} color={hairColor} pos={hp} base={base} />}
+      {/* hair below the shoulders sits behind the body and clothes */}
+      <Line src={hair.line} pos={hp} base={base} />
       <Fill src={base.fill} color={a.skin} pos={{ x: 0, y: 0, w: base.w, h: base.h }} base={base} />
       <Fill src={base.sclera} color="#FFFFFF" pos={{ x: 0, y: 0, w: base.w, h: base.h }} base={base} />
       <Fill src={base.iris} color={a.eyes} pos={{ x: 0, y: 0, w: base.w, h: base.h }} base={base} />
@@ -89,8 +95,8 @@ export function AvatarArt({ avatar, chapter = 'young-adult', walking, holding, e
       <Fill src={outfit.bottom} color={a.bottom} pos={op} base={base} />
       <Fill src={outfit.top} color={a.top} pos={op} base={base} image={design?.dataUrl} />
       <Line src={outfit.line} pos={op} base={base} />
-      {hair.front && <Fill src={hair.front} color={hairColor} pos={hp} base={base} />}
-      <Line src={hair.line} pos={hp} base={base} />
+      {hair.front && <Fill src={hair.front} color={hairColor} pos={hp} base={base} cut={cut} />}
+      <Line src={hair.line} pos={hp} base={base} cut={cut} />
       {(avatar.accessory === 'glasses' || chapter === 'later-life') && (
         <svg viewBox="0 0 588 1084" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
           <g fill="none" stroke="#3E2A22" strokeWidth={10}><circle cx="172" cy="222" r="52" /><circle cx="404" cy="222" r="52" /><path d="M224 222 q 64 -22 128 0" /></g>

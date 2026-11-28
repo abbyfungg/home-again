@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { accentSvg } from './paint'
 import type { Avatar, IsoItem, LifeChapter } from '../types'
-import { FLOOR, LIGHT, ROOM_H, ROOM_W, SHELL, isoDef, windowFor } from '../data/iso'
+import { FLOOR, LIGHT, ROOM_H, ROOM_W, SHELL, SURFACES, isoDef, windowFor } from '../data/iso'
 import { AvatarArt } from '../art/AvatarArt'
 
 const ASPECT = ROOM_W / ROOM_H
@@ -13,6 +13,24 @@ function inPoly(x: number, y: number, P: [number, number][]) {
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
   }
   return c
+}
+/** Is the drawing actually painted at this screen point (not just inside its picture box)? */
+const alphaCache = new Map<string, { w: number; h: number; a: Uint8ClampedArray }>()
+function opaqueAt(img: HTMLImageElement, x: number, y: number) {
+  const b = img.getBoundingClientRect()
+  if (x < b.left || x > b.right || y < b.top || y > b.bottom || !img.naturalWidth) return false
+  let m = alphaCache.get(img.src)
+  if (!m) {
+    const w = Math.min(256, img.naturalWidth), h = Math.round((w * img.naturalHeight) / img.naturalWidth)
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0, w, h)
+    try { m = { w, h, a: ctx.getImageData(0, 0, w, h).data } } catch { return true }
+    alphaCache.set(img.src, m)
+  }
+  let fx = (x - b.left) / b.width
+  if (getComputedStyle(img.parentElement!).transform.includes('-1')) fx = 1 - fx
+  const px = Math.floor(fx * m.w), py = Math.floor(((y - b.top) / b.height) * m.h)
+  return m.a[(py * m.w + px) * 4 + 3] > 40
 }
 export const depthOf = (it: IsoItem) => it.z ?? (isoDef(it.type).layer === 'wall' ? 1 : it.y)
 /** Interaction anchor: roughly the front-centre of the object's footprint. */
@@ -26,7 +44,7 @@ export const IsoSprite = memo(function IsoSprite({ it, style, className, onPoint
   useEffect(() => { let on = true; if (def.accent && it.tint) accentSvg(def.src, it.tint).then((u) => on && setAccent(u)); else setAccent(null); return () => { on = false } }, [def.accent, def.src, it.tint])
   const src = it.paint ?? accent ?? base
   return (
-    <div className={`iso-sprite ${className ?? ''}`} onPointerDown={onPointerDown} onClick={onClick}
+    <div className={`iso-sprite ${className ?? ''}`} data-id={it.id} onPointerDown={onPointerDown} onClick={onClick}
       style={{ left: `${it.x}%`, top: `${it.y}%`, width: `${it.w}%`, transform: `translate(-50%, -100%)${def.flat ? ` skewY(${it.x < 49.4 ? -27 : 27}deg)` : ''}${it.flip ? ' scaleX(-1)' : ''}`, ...style }}>
       <img src={src} alt="" draggable={false} />
       {it.imageUrl && <div className="iso-poster-img" style={{ backgroundImage: `url(${it.imageUrl})` }} />}
@@ -34,7 +52,7 @@ export const IsoSprite = memo(function IsoSprite({ it, style, className, onPoint
   )
 })
 
-export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, onSelect, onMove, memoryIds, paused, night, guest, weather }: {
+export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, onSelect, onMove, onDrop, memoryIds, paused, night, guest, weather }: {
   items: IsoItem[]
   mode: 'play' | 'build' | 'view'
   avatar?: Avatar
@@ -43,6 +61,8 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
   selectedId?: string | null
   onSelect?: (id: string | null) => void
   onMove?: (id: string, x: number, y: number) => void
+  /** after a drag: z to sit on top of the furniture it was dropped on (undefined = on the floor) */
+  onDrop?: (id: string, z: number | undefined) => void
   memoryIds?: Set<string>
   paused?: boolean
   night?: boolean
@@ -130,7 +150,19 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
         const p = toPct(e)
         onMove?.(drag.current.id, Math.max(2, Math.min(98, p.x - drag.current.dx)), Math.max(4, Math.min(99, p.y - drag.current.dy)))
       }}
-      onPointerUp={() => { drag.current = null }}>
+      onPointerUp={() => {
+        const d = drag.current; drag.current = null
+        if (!d || !onDrop || !ref.current) return
+        const it = items.find((i) => i.id === d.id); if (!it) return
+        if (SURFACES.has(it.type) || isoDef(it.type).layer === 'wall') return
+        // the dropped thing's feet: is it inside a bed / desk / shelf drawing? then it sits on top
+        const r = ref.current.getBoundingClientRect()
+        const fx = r.left + (it.x / 100) * r.width, fy = r.top + (it.y / 100) * r.height - 2
+        const hosts = items.filter((h) => h.id !== it.id && SURFACES.has(h.type)).map((h) => ({ h, el: ref.current!.querySelector<HTMLElement>(`[data-id="${h.id}"]`) }))
+          .filter(({ el }) => { if (!el) return false; const img = el.querySelector('img'); return !!img && opaqueAt(img, fx, fy) })
+          .sort((a, b) => depthOf(b.h) - depthOf(a.h))
+        onDrop(it.id, hosts[0] ? depthOf(hosts[0].h) + 0.3 : undefined)
+      }}>
       <img className="iso-shell" src={SHELL} alt="" draggable={false} />
       {sorted.map((it) => {
         const def = isoDef(it.type)

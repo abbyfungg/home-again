@@ -45,7 +45,6 @@ export const ISO_DEFS: IsoDef[] = [
   { type: 'floorlamp', name: 'Floor lamp', src: R + 'floorlamp.svg', w: 5.5, layer: 'floor', cat: 'decor', blurb: 'Warm light for late nights.' },
   // team drawings — furniture
   d('bigbed', 'Big comfy bed', 40, 'floor', 'furniture', 'sleep', 'Room for you, two pillows and a cat.'),
-  d('nightstand', 'Mushroom lamp nightstand', 13, 'floor', 'furniture', undefined, 'The lamp clicks twice before it turns on.'),
   d('studydesk', 'Study desk', 32, 'floor', 'furniture', 'diary', 'Books piled exactly how you left them.'),
   d('bearbed', 'Bear bed', 25, 'floor', 'furniture', 'sleep', 'The bear headboard watches over bad dreams.', { tint: false }),
   d('crib', 'Baby crib', 26, 'floor', 'furniture', 'sleep', 'Where it all started. The mobile still spins.', { tint: false }),
@@ -113,6 +112,8 @@ export const ISO_DEFS: IsoDef[] = [
   d('beachball', 'Beach ball', 8, 'floor', 'play', 'play', 'Never fully inflated.'),
   d('trampoline', 'Mini trampoline', 15, 'floor', 'play', 'play', 'Bounce until dinner.'),
 ]
+/** Furniture you can put things on top of. */
+export const SURFACES = new Set(['lilac-bed', 'bigbed', 'bearbed', 'bunkbed', 'crib', 'desk', 'studydesk', 'nightstand-iso', 'bookshelf', 'wardrobe', 'shelf'])
 export const isoDef = (type: string): IsoDef => {
   if (type.startsWith('custom:')) {
     const c = getState().creations.find((x) => 'custom:' + x.id === type)

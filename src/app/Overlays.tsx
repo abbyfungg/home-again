@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useUI, useGame, closeOverlay, go } from '../state/store'
 import { Journal } from '../features/Journal'
 import { Modal, WEATHERS } from '../components/ui'
-import { SkyScene } from '../art/SkyScene'
+import { windowFor } from '../data/iso'
 import { setWeather, updateAvatar, addGuestEntry, toggleReaction } from '../state/actions'
 import { AvatarEditor } from '../features/Onboarding'
 import { AvatarArt } from '../art/AvatarArt'
@@ -18,19 +18,22 @@ import { ButtonHints } from '../components/Dialogue'
 
 function Outside() {
   const weather = useGame((s) => s.weather)
-  const player = useGame((s) => s.player)
-  const homes = useGame((s) => s.homes)
-  const region = player ? homes[player.currentHomeId]?.regionId ?? 'maple' : 'maple'
   return (
-    <Modal label="Look outside" width={820}>
-      <div style={{ padding: 16 }}>
-        <h2 style={{ fontSize: '1.6rem' }}><Ico e="👀" /> Looking out the window</h2>
-        <div style={{ borderRadius: 24, overflow: 'hidden', border: '6px solid #fff', marginTop: 10, boxShadow: '0 6px 0 #EBD7B5' }}>
-          <svg viewBox="0 0 400 220" width="100%" style={{ display: 'block' }}><SkyScene weather={weather} regionId={region} w={400} h={220} /></svg>
+    <Modal label="Change the weather" width={560}>
+      <div style={{ padding: 18 }}>
+        <h2 style={{ fontSize: '1.4rem' }}>What's it like outside?</h2>
+        <p style={{ margin: '4px 0 14px', fontSize: '0.9rem', opacity: 0.75 }}>Pick the weather. The window, light and sounds change with it.</p>
+        <div className="weather-grid" role="radiogroup" aria-label="Weather">
+          {WEATHERS.map((w) => (
+            <button key={w.id} role="radio" aria-checked={w.id === weather} className={`weather-tile ${w.id === weather ? 'on' : ''}`} onClick={() => { setWeather(w.id); sfx('pop') }}>
+              <img src={windowFor(w.id)} alt="" />
+              <span>{w.icon} {w.label}</span>
+            </button>
+          ))}
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
-          {WEATHERS.map((w) => <button key={w.id} className={`btn sm ${w.id === weather ? 'active' : ''}`} onClick={() => { setWeather(w.id); sfx('pop') }}>{w.icon} {w.label}</button>)}
-          <button className="btn sm primary" style={{ marginLeft: 'auto' }} onClick={() => go({ name: 'neighbourhood' })}><Ico e="🌳" /> Go outside</button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+          <button className="btn sm" onClick={() => closeOverlay()}>Done</button>
+          <button className="btn sm primary" onClick={() => go({ name: 'neighbourhood' })}>Go outside →</button>
         </div>
       </div>
     </Modal>

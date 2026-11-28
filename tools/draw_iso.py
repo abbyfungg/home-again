@@ -87,13 +87,28 @@ box(d, 0, 0, 0, W, D, H, WOOD3, WOOD, WOOD2)
 d.poly([(10, D, 66), (W - 10, D, 66), (W - 10, D, 108), (10, D, 108)], LIL, SW * 0.7)
 d.poly([(10, D, 12), (W - 10, D, 12), (W - 10, D, 56), (10, D, 56)], LIL, SW * 0.7)
 for z in (87, 34): d.ellipse_on(lambda u, v: P(u, D, v), W / 2, z, 5, '#F5D98A', SW * 0.5)
-# lamp: stem + cap
-d.poly([(48, 40, H), (62, 40, H), (62, 40, H + 46), (48, 40, H + 46)], '#FFF6E6', SW * 0.7)
-cap = []
-for k in range(0, 21):
-    a = math.pi * k / 20; cap.append(P(55 - 42 * math.cos(a), 40, H + 46 + 34 * math.sin(a)))
-d.pts += cap
-d.items.append(('poly', cap, '#F7C9B8', SW * 0.8, ''))
+cx, cy = W / 2, D / 2
+def ring(r, z, n=36): return [P(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n), z) for k in range(n)]
+def raw(pts, fill, sw=SW * 0.7):
+    d.pts += pts; d.items.append(('poly', pts, fill, sw, ''))
+# glow on the top of the nightstand
+raw(ring(44, H, 40), '#FFF3C4', 0)
+# stem: a short cylinder (side silhouette + top ellipse)
+bot, top = ring(11, H), ring(11, H + 50)
+side = [p for p in bot if True]
+lo = sorted(bot, key=lambda p: p[0]); hi = sorted(top, key=lambda p: p[0])
+stem = [lo[0]] + [p for p in bot if p[1] >= (lo[0][1] + lo[-1][1]) / 2 - 0.01][::1] + [lo[-1], hi[-1], hi[0]]
+raw([lo[0], *sorted([p for p in bot if p[1] >= lo[0][1] - 3], key=lambda p: p[0]), lo[-1], hi[-1], hi[0]], '#FFF6E6')
+# cap: dome = rim ellipse + upper half-ellipse
+R, zc, hd = 40, H + 46, 28
+rim = ring(R, zc, 48)
+left, right = min(rim, key=lambda p: p[0]), max(rim, key=lambda p: p[0])
+front = sorted([p for p in rim if p[1] >= (left[1] + right[1]) / 2], key=lambda p: p[0])
+mx, my = (left[0] + right[0]) / 2, (left[1] + right[1]) / 2
+dome = [(mx - (right[0] - left[0]) / 2 * math.cos(math.pi * k / 24), my - hd * 1.6 * math.sin(math.pi * k / 24)) for k in range(25)]
+raw(dome + front[::-1], '#F7C9B8')
+for (ox, oy, rr) in [(-14, -22, 6), (10, -34, 5), (18, -14, 4)]:
+    raw([(mx + ox + rr * math.cos(2 * math.pi * k / 16), my + oy + rr * 0.8 * math.sin(2 * math.pi * k / 16)) for k in range(16)], '#FFF6E6', SW * 0.45)
 d.save('nightstand-iso')
 
 # ---- LOW BOOKSHELF ----

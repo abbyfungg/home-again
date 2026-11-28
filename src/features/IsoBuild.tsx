@@ -73,7 +73,8 @@ export function IsoBuild() {
 
       <main className="build-room">
         <IsoRoom items={draft} mode="build" weather={weather} selectedId={sel} onSelect={(id) => { setSel(id); setColouring(false) }}
-          onMove={(id, x, y) => patch(id, { x, y }, false)} />
+          onMove={(id, x, y) => patch(id, { x, y }, false)}
+          onDrop={(id, z) => { const it = draft.find((i) => i.id === id); if (it && it.z !== z) patch(id, { z }); if (z !== undefined && it?.z !== z) sfx('pop') }} />
         {selected && sd && (
           <div className="item-toolbar paper-card">
             <span className="tb-name">{sd.name}</span>
