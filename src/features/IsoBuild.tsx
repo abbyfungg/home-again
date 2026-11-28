@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { IsoRoom, depthOf } from '../game/IsoRoom'
 import { bucketFill } from '../game/paint'
@@ -8,7 +8,8 @@ import type { IsoItem } from '../types'
 import { updateHome } from '../state/actions'
 import { sfx } from '../audio/engine'
 import { Ico } from '../components/Icon'
-import { FlipHorizontal2, Redo2, RotateCcw, Trash2, Undo2, ArrowUpToLine, Palette, Eraser } from 'lucide-react'
+import { readImage } from './IsoHome'
+import { FlipHorizontal2, Redo2, RotateCcw, Trash2, Undo2, ArrowUpToLine, Palette, Eraser, ImagePlus } from 'lucide-react'
 
 /** Crayon box used for colouring in the team's line drawings and accents. */
 export const CRAYONS = ['#F7B7C3', '#F5B58E', '#FFE08A', '#A8D8B9', '#A9CBEF', '#C9B3EE', '#D9B39A', '#8C6A55', '#FFFFFF', '#7C8DB5', '#E36C6C', '#6FB58A']
@@ -24,6 +25,10 @@ export function IsoBuild() {
   const [cat, setCat] = useState<Cat>('furniture')
   const [colouring, setColouring] = useState(false)
   const [crayon, setCrayon] = useState(CRAYONS[0])
+  const fileRef = useRef<HTMLInputElement>(null)
+  const posterFor = useRef<string | null>(null)
+  /** Posters hold the player's own picture: open the file picker for this one. */
+  const pickPicture = (id: string) => { posterFor.current = id; fileRef.current?.click() }
 
   const commit = (next: IsoItem[]) => { setPast((p) => [...p.slice(-40), draft]); setFuture([]); setDraft(next) }
   const patch = (id: string, p: Partial<IsoItem>, record = true) => { const next = draft.map((i) => (i.id === id ? { ...i, ...p } : i)); record ? commit(next) : setDraft(next) }
@@ -34,6 +39,7 @@ export function IsoBuild() {
     const d = isoDef(type)
     const it: IsoItem = { id: `iso-${type}-${Date.now().toString(36)}`, type, x: d.layer === 'wall' ? 72 + Math.random() * 8 : 44 + Math.random() * 10, y: d.layer === 'wall' ? 46 : 84, w: d.w }
     commit([...draft, it]); setSel(it.id); sfx('pop')
+    if (d.act === 'poster') pickPicture(it.id)
   }
   const save = () => { if (home) updateHome(home.id, { iso: draft }); sfx('sparkle'); toast('Room saved', '🏡'); go({ name: 'home' }) }
 
@@ -80,12 +86,22 @@ export function IsoBuild() {
             <label className="tb-size">Size <input type="range" min={sd.w * 0.4} max={sd.w * 2} step={0.1} value={selected.w} onChange={(e) => patch(selected.id, { w: +e.target.value }, false)} /></label>
             {sd.accent && CRAYONS.slice(0, 6).map((c) => <button key={c} className={`dot ${selected.tint === c ? 'on' : ''}`} style={{ background: c }} onClick={() => patch(selected.id, { tint: c })} aria-label={`Colour ${c}`} />)}
             {sd.tint && <button className="btn sm" onClick={() => setColouring(true)}><Palette size={15} /> Colour it in</button>}
+            {sd.act === 'poster' && <button className="btn sm" onClick={() => pickPicture(selected.id)}><ImagePlus size={15} /> {selected.imageUrl ? 'Change picture' : 'Add a picture'}</button>}
+            {sd.act === 'poster' && selected.imageUrl && <button className="btn sm ghost" onClick={() => patch(selected.id, { imageUrl: undefined })}>Remove picture</button>}
             <button className="btn sm" onClick={() => patch(selected.id, { flip: !selected.flip })}><FlipHorizontal2 size={15} /> Flip</button>
             <button className="btn sm" onClick={() => patch(selected.id, { z: Math.max(...depths) + 1 })}><ArrowUpToLine size={15} /> Front</button>
             <button className="btn sm icon" onClick={() => remove(selected.id)} aria-label="Remove"><Trash2 size={15} /></button>
           </div>
         )}
       </main>
+
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
+        const f = e.target.files?.[0]; e.target.value = ''
+        const id = posterFor.current; posterFor.current = null
+        if (!f || !id) return
+        if (!f.type.startsWith('image/')) { toast('Please choose a picture file (JPG, PNG, GIF or WebP).', '⚠️'); return }
+        try { const url = await readImage(f); patch(id, { imageUrl: url }); sfx('sparkle'); toast('Pinned it up!', '📌') } catch { toast('That picture could not be opened.', '⚠️') }
+      }} />
 
       <aside className="build-side paper-card">
         <h2>Add the team's drawings</h2>
