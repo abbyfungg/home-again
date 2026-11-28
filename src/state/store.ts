@@ -19,6 +19,9 @@ export const initialState = (): GameState => ({
   notices: [],
   radio: { stationId: 'home-sounds', trackIndex: 0 },
   achievements: [],
+  creations: [],
+  xp: 0,
+  tasksDone: {},
 })
 
 function load(): GameState {

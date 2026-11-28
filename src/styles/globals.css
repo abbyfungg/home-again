@@ -576,3 +576,12 @@ h1, h2, h3, .display { font-family: var(--display); font-weight: 400; letter-spa
 .radio-handle { border-color: var(--line); }
 .speaker { border-color: var(--line); }
 .polaroid { box-shadow: 2px 3px 0 rgba(91, 58, 46, 0.55); }
+
+/* Problem 1: no text (I-beam) cursor on things that are not text boxes */
+body { cursor: default; -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"] { cursor: text; -webkit-user-select: text; user-select: text; }
+button, a, [role="button"], label { cursor: pointer; }
+.onb-warn { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 12; display: flex; gap: 14px; align-items: center; padding: 14px 18px; background: #FFF4D6; max-width: 520px; }
+.btn[aria-disabled="true"] { opacity: 0.55; }
+/* Problem 5: onboarding fills the screen */
+.screen > .card[style*="min(1040px"] { width: calc(100vw - 32px) !important; height: calc(100dvh - 32px) !important; }
