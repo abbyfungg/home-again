@@ -32,7 +32,8 @@ function opaqueAt(img: HTMLImageElement, x: number, y: number) {
   const px = Math.floor(fx * m.w), py = Math.floor(((y - b.top) / b.height) * m.h)
   return m.a[(py * m.w + px) * 4 + 3] > 40
 }
-export const depthOf = (it: IsoItem) => it.z ?? (isoDef(it.type).layer === 'wall' ? 1 : it.y)
+/** Rugs lie flat on the floor: always under everything that stands on the floor (but above the walls). */
+export const depthOf = (it: IsoItem) => (isoDef(it.type).flatFloor ? 1.5 : it.z ?? (isoDef(it.type).layer === 'wall' ? 1 : it.y))
 /** Interaction anchor: roughly the front-centre of the object's footprint. */
 const anchor = (it: IsoItem) => ({ x: it.x, y: isoDef(it.type).layer === 'wall' ? Math.max(60, it.y + 18) : it.y })
 
@@ -149,13 +150,17 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
       onPointerMove={(e) => {
         if (!drag.current) return
         const p = toPct(e)
-        onMove?.(drag.current.id, Math.max(2, Math.min(98, p.x - drag.current.dx)), Math.max(4, Math.min(99, p.y - drag.current.dy)))
+        const nx = Math.max(2, Math.min(98, p.x - drag.current.dx)), ny = Math.max(4, Math.min(99, p.y - drag.current.dy))
+        const moving = items.find((i) => i.id === drag.current!.id)
+        // a rug's centre has to stay on the floor
+        if (moving && isoDef(moving.type).flatFloor && !inPoly(nx, ny - (moving.w * ROOM_W) / ROOM_H * 0.18, FLOOR)) return
+        onMove?.(drag.current.id, nx, ny)
       }}
       onPointerUp={() => {
         const d = drag.current; drag.current = null
         if (!d || !onDrop || !ref.current) return
         const it = items.find((i) => i.id === d.id); if (!it) return
-        if (SURFACES.has(it.type) || isoDef(it.type).layer === 'wall') return
+        if (SURFACES.has(it.type) || isoDef(it.type).layer === 'wall' || isoDef(it.type).flatFloor) return
         // the dropped thing's feet: is it inside a bed / desk / shelf drawing? then it sits on top
         const r = ref.current.getBoundingClientRect()
         const fx = r.left + (it.x / 100) * r.width, fy = r.top + (it.y / 100) * r.height - 2

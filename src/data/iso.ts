@@ -16,7 +16,7 @@ export const FLOOR: [number, number][] = [[49.4, 52], [93, 73.6], [49.4, 95], [6
 export type Layer = 'wall' | 'floor' | 'surface'
 export type Cat = 'furniture' | 'decor' | 'tech' | 'toys' | 'stuff' | 'play' | 'mine'
 export type IsoAction = 'door' | 'sleep' | 'window' | 'books' | 'water' | 'diary' | 'sit' | 'radio' | 'photo' | 'hug' | 'poster' | 'phone' | 'memories' | 'wardrobe' | 'play' | 'snack'
-export type IsoDef = { type: string; name: string; src: string; w: number; layer: Layer; cat: Cat; tint?: boolean; flat?: boolean; accent?: boolean; act?: IsoAction; blurb: string }
+export type IsoDef = { type: string; name: string; src: string; w: number; layer: Layer; cat: Cat; tint?: boolean; flat?: boolean; accent?: boolean; flatFloor?: boolean; act?: IsoAction; blurb: string }
 
 const R = '/art/room/'
 const I = '/art/items/'
@@ -41,7 +41,7 @@ export const ISO_DEFS: IsoDef[] = [
   { type: 'radio', name: 'Old radio', src: R + 'radio.svg', w: 8.5, layer: 'surface', cat: 'tech', act: 'radio', accent: true, blurb: 'Tune it slowly. Home is on 94.2.' },
   { type: 'nightstand-iso', name: 'Mushroom lamp nightstand', src: R + 'nightstand-iso.svg', w: 9.5, layer: 'floor', cat: 'furniture', accent: true, blurb: 'The lamp clicks twice before it turns on.' },
   { type: 'bookshelf', name: 'Low bookshelf', src: R + 'bookshelf.svg', w: 14, layer: 'floor', cat: 'furniture', act: 'books', accent: true, blurb: 'Every book you were ever told to give back.' },
-  { type: 'rug', name: 'Round rug', src: R + 'rug.svg', w: 22, layer: 'floor', cat: 'decor', accent: true, blurb: 'Soft enough to lie on and read.' },
+  { type: 'rug', name: 'Round rug', src: R + 'rug.svg', w: 22, layer: 'floor', cat: 'decor', accent: true, flatFloor: true, blurb: 'Soft enough to lie on and read.' },
   { type: 'floorlamp', name: 'Floor lamp', src: R + 'floorlamp.svg', w: 5.5, layer: 'floor', cat: 'decor', blurb: 'Warm light for late nights.' },
   // team drawings — furniture
   d('bigbed', 'Big comfy bed', 40, 'floor', 'furniture', 'sleep', 'Room for you, two pillows and a cat.'),
