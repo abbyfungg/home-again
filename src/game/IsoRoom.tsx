@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { accentSvg } from './paint'
 import type { Avatar, IsoItem, LifeChapter } from '../types'
-import { FLOOR, LIGHT, ROOM_H, ROOM_W, SHELL, isoDef } from '../data/iso'
+import { FLOOR, LIGHT, ROOM_H, ROOM_W, SHELL, isoDef, windowFor } from '../data/iso'
 import { AvatarArt } from '../art/AvatarArt'
 
 const ASPECT = ROOM_W / ROOM_H
@@ -18,20 +19,22 @@ export const depthOf = (it: IsoItem) => it.z ?? (isoDef(it.type).layer === 'wall
 const anchor = (it: IsoItem) => ({ x: it.x, y: isoDef(it.type).layer === 'wall' ? Math.max(60, it.y + 18) : it.y })
 
 /** One drawn object. Line-art items can be tinted: colour sits under the strokes via multiply. */
-export const IsoSprite = memo(function IsoSprite({ it, style, className, onPointerDown, onClick }: { it: IsoItem; style?: CSSProperties; className?: string; onPointerDown?: (e: React.PointerEvent) => void; onClick?: (e: React.MouseEvent) => void }) {
+export const IsoSprite = memo(function IsoSprite({ it, style, className, onPointerDown, onClick, weather }: { it: IsoItem; style?: CSSProperties; className?: string; onPointerDown?: (e: React.PointerEvent) => void; onClick?: (e: React.MouseEvent) => void; weather?: string }) {
   const def = isoDef(it.type)
-  const tint = def.tint && it.tint
+  const base = it.type === 'window' ? windowFor(weather) : def.src
+  const [accent, setAccent] = useState<string | null>(null)
+  useEffect(() => { let on = true; if (def.accent && it.tint) accentSvg(def.src, it.tint).then((u) => on && setAccent(u)); else setAccent(null); return () => { on = false } }, [def.accent, def.src, it.tint])
+  const src = it.paint ?? accent ?? base
   return (
     <div className={`iso-sprite ${className ?? ''}`} onPointerDown={onPointerDown} onClick={onClick}
       style={{ left: `${it.x}%`, top: `${it.y}%`, width: `${it.w}%`, transform: `translate(-50%, -100%)${def.flat ? ` skewY(${it.x < 49.4 ? -27 : 27}deg)` : ''}${it.flip ? ' scaleX(-1)' : ''}`, ...style }}>
-      <img src={def.src} alt="" draggable={false} />
-      {tint && <div className="iso-tint" style={{ background: it.tint, WebkitMaskImage: `url(${def.src})`, maskImage: `url(${def.src})` }} />}
+      <img src={src} alt="" draggable={false} />
       {it.imageUrl && <div className="iso-poster-img" style={{ backgroundImage: `url(${it.imageUrl})` }} />}
     </div>
   )
 })
 
-export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, onSelect, onMove, memoryIds, paused, night, guest }: {
+export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, onSelect, onMove, memoryIds, paused, night, guest, weather }: {
   items: IsoItem[]
   mode: 'play' | 'build' | 'view'
   avatar?: Avatar
@@ -43,6 +46,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
   memoryIds?: Set<string>
   paused?: boolean
   night?: boolean
+  weather?: string
   guest?: { look: Avatar; x: number; y: number; name: string }
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -132,7 +136,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
         const def = isoDef(it.type)
         const isNear = near?.id === it.id
         return (
-          <IsoSprite key={it.id} it={it}
+          <IsoSprite key={it.id} it={it} weather={weather}
             className={`${def.act && mode === 'play' ? 'act' : ''} ${isNear ? 'near' : ''} ${selectedId === it.id ? 'selected' : ''} ${mode}`}
             style={{ zIndex: Math.round(depthOf(it) * 10) }}
             onClick={(e) => { e.stopPropagation(); if (mode === 'play' && def.act) onInteract?.(it); if (mode === 'build') onSelect?.(it.id) }}
@@ -156,7 +160,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
           <AvatarArt avatar={guest.look} fill />
         </div>
       )}
-      <img className="iso-light" src={LIGHT.src} alt="" style={{ left: `${LIGHT.x}%`, top: `${LIGHT.y}%`, width: `${LIGHT.w}%`, opacity: night ? 0.55 : 0.85 }} />
+      <img className="iso-light" src={LIGHT.src} alt="" style={{ left: `${LIGHT.x}%`, top: `${LIGHT.y}%`, width: `${LIGHT.w}%`, opacity: night ? 0.5 : weather === 'sunny' || weather === 'sunset' ? 0.85 : 0, transition: 'opacity 1s' }} />
       {mode === 'play' && near && (
         <button className="iso-prompt" style={{ left: `${anchor(near).x}%`, top: `${Math.min(anchor(near).y, pos.y) - 30}%` }} onClick={(e) => { e.stopPropagation(); onInteract?.(near) }}>
           <kbd>E</kbd>{near.label ?? isoDef(near.type).name}

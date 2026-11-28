@@ -54,45 +54,44 @@ export function VisitScreen({ homeId }: { homeId: string }) {
 
   return (
     <div className="screen">
-      <TopBar title={h.name} subtitle={`${h.owner.name}'s home · ${regionById(h.regionId).emoji} ${regionById(h.regionId).name}`} icon="💌"
-        left={<button className="btn sm" onClick={() => go({ name: 'map' })}>← Map</button>}
-        right={
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {Object.entries(h.reactions).map(([r, n]) => <button key={r} className="btn sm" style={{ background: myReacts.includes(r) ? '#FFD35A' : undefined }} onClick={() => toggleReaction(h.id, r)} aria-label={`React ${r}`} aria-pressed={myReacts.includes(r)}>{r} {n + (myReacts.includes(r) ? 1 : 0)}</button>)}
-            <button className="btn sm butter" onClick={() => openOverlay({ name: 'guestbook', homeId: h.id })}><Ico e="📖" /> Guestbook ({h.guestbook.length + extraGB.length})</button>
-            <button className="btn sm primary" onClick={() => { sfx('door'); go({ name: player ? 'home' : 'map' }) }}><Ico e="🏡" /> {player ? 'Return home' : 'Leave'}</button>
-          </div>
-        } />
       <div className="iso-stage visit-stage" onClick={() => setActive(null)}>
-        <IsoRoom items={items} mode="play" avatar={player?.avatar ?? DEFAULT_AVATAR} chapter={player?.lifeChapter} memoryIds={memIds}
+        <IsoRoom items={items} mode="play" avatar={player?.avatar ?? DEFAULT_AVATAR} chapter={player?.lifeChapter} memoryIds={memIds} weather={h.weather}
           onInteract={(it) => { sfx('pop'); setActive(it) }} paused={!!overlay || !!active || greeting}
           guest={{ look: h.owner.look, name: h.owner.name, x: 66, y: 84 }} />
       </div>
-      <button className="btn" style={{ position: 'fixed', left: 16, bottom: 104, zIndex: 30 }} onClick={() => setShowMems(!showMems)}><Ico e="✦" /> Shared memories ({h.publicMemories.length})</button>
       <AnimatePresence>
-        {showMems && (
-          <motion.div className="card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} style={{ position: 'fixed', left: 16, bottom: 160, width: 330, padding: 12, zIndex: 31 }}>
-            <div className="label">Public memories from {h.owner.name}</div>
-            {h.publicMemories.map((m) => (
-              <button key={m.id} className="polaroid mem-card" style={{ display: 'flex', gap: 8, width: '100%', marginTop: 8, padding: 6, textAlign: 'left', alignItems: 'center' }} onClick={() => openOverlay({ name: 'journal', memoryId: m.id })}>
-                <div style={{ width: 70, flex: 'none' }}><MemoryMedia url={m.assetUrl?.startsWith('track:') ? 'scene:sunset' : m.assetUrl} /></div>
-                <div><b style={{ fontSize: 14 }}>{m.title}</b><div className="hand" style={{ fontSize: 16 }}>{m.createdAt} · 🌍 public</div></div>
-              </button>
-            ))}
+        {greeting && !overlay && !active && (
+          <motion.div className="visit-greet paper-card" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+            <span className="name-tag-pill" style={{ background: h.owner.look.outfit }}>{h.owner.name}</span>
+            <p>Welcome{player ? `, ${player.displayName}` : ''}! {(h.description ?? 'Come in, make yourself at home').split('.').slice(0, 2).join('.')}.</p>
+            <div className="greet-choices">
+              <button className="btn sm primary" onClick={() => setGreeting(false)}><Ico e="🏡" size={14} /> Show me around</button>
+              <button className="btn sm" onClick={() => { setGreeting(false); openOverlay({ name: 'guestbook', homeId: h.id }) }}><Ico e="✏️" size={14} /> Sign your guestbook</button>
+              <button className="btn sm" onClick={() => setGreeting(false)}>Just looking, thanks</button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <AnimatePresence>
-        {greeting && !overlay && !active && (
-          <DialogueBox key="greet" name={h.owner.name} color={h.owner.look.outfit} placement="top"
-            text={`Hi${player ? ' ' + player.displayName : ''}! Welcome to my home. Look around. Things with a sparkle have stories.`}
-            choices={[
-              { label: 'Look around', onPick: () => setGreeting(false) },
-              { label: 'Sign your guestbook', onPick: () => { setGreeting(false); openOverlay({ name: 'guestbook', homeId: h.id }) } },
-              { label: `Play ${h.station.name}`, onPick: () => { setGreeting(false); openOverlay({ name: 'radio', homeId: h.id }) } },
-            ]} />
-        )}
-      </AnimatePresence>
+      <aside className="visit-panel paper-card">
+        <h2>{h.name}</h2>
+        <div className="vp-sub"><Ico e="🗺" size={12} /> {regionById(h.regionId).name} · {h.owner.name}</div>
+        <p className="vp-desc">{h.description}</p>
+        <div className="vp-reacts">
+          {Object.entries(h.reactions).map(([r, n]) => <button key={r} className={`chip-tab ${myReacts.includes(r) ? 'on' : ''}`} onClick={() => toggleReaction(h.id, r)} aria-label={`React ${r}`} aria-pressed={myReacts.includes(r)}>{r} {n + (myReacts.includes(r) ? 1 : 0)}</button>)}
+        </div>
+        <button className="vp-station" onClick={() => openOverlay({ name: 'radio', homeId: h.id })}><Ico e="📻" size={14} /> {h.station.name} · {h.station.freq.toFixed(1)}</button>
+        <div className="label" style={{ marginTop: 12 }}>Guestbook</div>
+        <div className="vp-guestbook scroll-y">
+          {[...extraGB, ...h.guestbook].slice(0, 6).map((g) => <div key={g.id} className="gb-note"><div>“{g.message}” {g.sticker}</div><small>— {g.author}</small></div>)}
+        </div>
+        <button className="btn sm" style={{ width: '100%', marginTop: 8 }} onClick={() => openOverlay({ name: 'guestbook', homeId: h.id })}><Ico e="✏️" size={14} /> Sign the guestbook</button>
+        <button className="btn sm" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowMems(!showMems)}><Ico e="✦" size={14} /> Shared memories ({h.publicMemories.length})</button>
+        {showMems && h.publicMemories.map((m) => <button key={m.id} className="link-btn" onClick={() => openOverlay({ name: 'journal', memoryId: m.id })}><Ico e="✦" size={12} /> {m.title}</button>)}
+      </aside>
+      <div className="visit-bottom">
+        <button className="btn sm" onClick={() => go({ name: 'map' })}>← Back to the map</button>
+        <button className="btn sm primary" onClick={() => { sfx('door'); go({ name: player ? 'home' : 'map' }) }}><Ico e="🏡" size={14} /> {player ? 'Go home' : 'Leave'}</button>
+      </div>
       <AnimatePresence>
         {active && (
           <motion.aside key={active.id} className="paper-card iso-card" onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}>

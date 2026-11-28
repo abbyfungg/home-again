@@ -4,7 +4,8 @@ import { go, useGame, toast, resetGame, setState, getState } from '../state/stor
 import { CHAPTERS, TEMPLATES, chapterById, regionById } from '../data/world'
 import { setChapter, sealCapsule, moveToNewHome, switchHome, restoreCapsule } from '../state/actions'
 import { AvatarArt } from '../art/AvatarArt'
-import { Room } from '../game/Room'
+import { IsoRoom } from '../game/IsoRoom'
+import { sampleRoom } from '../data/iso'
 import { TopBar, HomeHUDRight, Modal } from '../components/ui'
 import { communityHomeById } from '../data/community'
 import type { LifeChapter } from '../types'
@@ -14,7 +15,7 @@ import { AnimatePresence } from 'framer-motion'
 import { Ico } from '../components/Icon'
 
 function MiniHome({ home, weather = 'sunny' as const }: { home: import('../types').Home; weather?: 'sunny' | 'sunset' | 'night' }) {
-  return <div style={{ pointerEvents: 'none' }}><Room home={home} weather={weather} mode="view" className="mini" /></div>
+  return <div className="mini-iso" style={{ pointerEvents: 'none' }}><IsoRoom items={home.iso ?? sampleRoom()} mode="view" weather={weather} /></div>
 }
 
 export function LifeScreen() {
@@ -147,7 +148,7 @@ export function CapsuleScreen({ capsuleId }: { capsuleId: string }) {
         right={<button className="btn sm butter" onClick={() => { restoreCapsule(cap.id) }}>Restore as a saved home</button>} />
       <div className="stage-wrap" style={{ paddingTop: 76, position: 'relative' }}>
         <div style={{ position: 'relative', filter: 'sepia(0.18) saturate(1.05)' }}>
-          <Room home={cap.home} weather="sunset" mode="play" avatar={cap.avatar} chapter={cap.chapter} memoryObjectIds={ids} onInteract={() => toast('A memory from back then… everything is exactly where you left it.', '✨')} />
+          <IsoRoom items={cap.home.iso ?? sampleRoom()} weather="sunset" mode="play" avatar={cap.avatar} chapter={cap.chapter} memoryIds={ids} onInteract={() => toast('A memory from back then… everything is exactly where you left it.', '✨')} />
         </div>
       </div>
       <div className="hand" style={{ position: 'fixed', left: 18, bottom: 22, fontSize: 22, maxWidth: 260 }}>“{cap.note}”</div>

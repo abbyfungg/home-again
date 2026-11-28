@@ -193,48 +193,65 @@ function Compose({ preset, onDone }: { preset: Partial<Memory>; onDone: (m: Memo
   )
 }
 
+const CARD_TINTS: Record<string, string> = { milestone: '#FBE6DA', diary: '#FFF3BF', photo: '#FFFDF9', audio: '#E7DBF7', object: '#FFFDF9', event: '#DDEFD6' }
+
+function NoteCard({ m, i, onOpen }: { m: Memory; i: number; onOpen: () => void }) {
+  const home = useGame((s) => (m.homeId ? s.homes[m.homeId] : undefined))
+  const iso = home?.iso?.find((f) => f.id === m.objectId)
+  const where = iso ? (iso.label ?? isoDef(iso.type).name) : home?.name
+  const t = TYPES.find((x) => x.id === m.type)
+  const pic = m.assetUrl && !m.assetUrl.startsWith('track:') && m.type !== 'diary' && m.type !== 'milestone'
+  return (
+    <button className="note-card" style={{ background: CARD_TINTS[m.type] ?? '#FFFDF9', rotate: `${[-0.6, 0.5, -0.3, 0.7][i % 4]}deg` }} onClick={onOpen}>
+      {i % 3 !== 2 && <span className="note-tape" style={{ background: TAPES[i % TAPES.length] }} />}
+      <div className="note-meta"><span className="chip"><Ico e={t?.em} size={13} /> {t?.label.replace(/s$/, '') ?? m.type}</span><span className="note-priv"><Ico e={m.visibility === 'public' ? '🌍' : m.visibility === 'friends' ? '👥' : '🔒'} size={12} /> {m.visibility}</span></div>
+      <h3>{m.title}</h3>
+      {pic && <div className="note-pic"><MemoryMedia url={m.assetUrl} /></div>}
+      {m.type === 'audio' && <div className="note-wave" aria-hidden>▶ {'▍▌▋▊▉▊▋▌▍▌▋▊▋▌▍▌▋'.slice(0, 17)}</div>}
+      <p>{m.description.slice(0, 110)}{m.description.length > 110 ? '…' : ''}</p>
+      {where && <div className="note-where"><Ico e="📍" size={12} /> kept in {where}</div>}
+    </button>
+  )
+}
+
 export function Journal({ memoryId, compose }: { memoryId?: string; compose?: Partial<Memory> }) {
   const memories = useGame((s) => s.memories)
   const [filter, setFilter] = useState<MemoryType | 'all'>('all')
   const [selected, setSelected] = useState<string | null>(memoryId ?? null)
-  const [composing, setComposing] = useState<Partial<Memory> | null>(compose ?? (memoryId ? null : null))
+  const [composing, setComposing] = useState<Partial<Memory> | null>(compose ?? null)
   const list = useMemo(() => memories.filter((m) => filter === 'all' || m.type === filter), [memories, filter])
   const sel = memories.find((m) => m.id === selected) ?? COMMUNITY_HOMES.flatMap((h) => h.publicMemories).find((m) => m.id === selected)
   const isCommunity = !!sel && !memories.some((m) => m.id === sel.id)
-  const right = composing ? 'compose' : sel ? 'detail' : 'empty'
+  const open = composing || sel
 
   return (
-    <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeOverlay}>
-      <motion.div className="scrapbook" initial={{ scale: 0.9, rotateX: 10, y: 30 }} animate={{ scale: 1, rotateX: 0, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: 'spring', damping: 20 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label="Memory journal">
-        <button className="modal-close" style={{ top: 10, right: 10 }} onClick={closeOverlay} aria-label="Close"><X size={20} /></button>
-        <div style={{ width: '50%', padding: '1.4rem 1.6rem', display: 'flex', flexDirection: 'column', position: 'relative' }}>
-          <div className="hand" style={{ fontSize: 22 }}>the little things</div>
-          <h2 style={{ fontSize: '2rem' }}>My Memory Journal</h2>
-          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '10px 0' }}>
-            <TabStrip label="Filter memories" value={filter} onChange={setFilter} tabs={TYPES.map((t) => ({ id: t.id, name: t.label, icon: t.em }))} />
+    <motion.div className="page-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Memory journal">
+      <div className="page-inner">
+        <header className="page-head">
+          <div><h1>Journal</h1><p>Memories you keep. Private unless you choose to share.</p></div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn primary" onClick={() => { setComposing({}); setSelected(null) }}>+ New memory</button>
+            <button className="btn icon" onClick={closeOverlay} aria-label="Close journal"><X size={18} /></button>
           </div>
-          <button className="btn primary sm" style={{ alignSelf: 'flex-start' }} onClick={() => { setComposing({}); setSelected(null) }}>+ New memory</button>
-          <div className="scroll-y" style={{ flex: 1, marginTop: 14, padding: '14px 6px' }}>
-            {list.length === 0 && <p className="hand" style={{ fontSize: 24, textAlign: 'center', marginTop: 40 }}>Nothing here yet. Every memory starts small. ✦</p>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 22 }}>
-              {list.map((m, i) => <MemoryCard key={m.id} m={m} i={i} onOpen={() => { setSelected(m.id); setComposing(null); sfx('page') }} />)}
-            </div>
-          </div>
+        </header>
+        <div className="filter-row" role="tablist" aria-label="Filter memories">
+          {TYPES.map((t) => <button key={t.id} role="tab" aria-selected={filter === t.id} className={`chip-tab ${filter === t.id ? 'on' : ''}`} onClick={() => setFilter(t.id)}><Ico e={t.em} size={13} /> {t.label}</button>)}
         </div>
-        <div className="scroll-y" style={{ width: '50%', padding: '1.6rem 1.8rem', position: 'relative' }}>
-          <AnimatePresence mode="wait">
-            {right === 'compose' && <motion.div key="c" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Compose preset={composing!} onDone={(m) => { setComposing(null); setSelected(m.id) }} /></motion.div>}
-            {right === 'detail' && sel && <MemoryDetail m={sel} readOnly={isCommunity} />}
-            {right === 'empty' && (
-              <motion.div key="e" style={{ textAlign: 'center', marginTop: '20%' }}>
-                <div style={{ fontSize: 60 }}>📒</div>
-                <p className="hand" style={{ fontSize: 28 }}>Pick a memory to open it,<br />or keep a new one.</p>
-                <p style={{ fontSize: 14, opacity: 0.75 }}>Tip: memories attached to objects sparkle ✦ in your room.</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        {list.length === 0 && <p className="hand" style={{ fontSize: 26, textAlign: 'center', marginTop: 60 }}>Nothing here yet. Every memory starts small. ✦</p>}
+        <div className="note-grid">
+          {list.map((m, i) => <NoteCard key={m.id} m={m} i={i} onOpen={() => { setSelected(m.id); setComposing(null); sfx('page') }} />)}
         </div>
-      </motion.div>
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="card-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setComposing(null); setSelected(null) }}>
+            <motion.div className="paper-card memory-sheet scroll-y" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={(e) => e.stopPropagation()}>
+              <button className="card-x" onClick={() => { setComposing(null); setSelected(null) }} aria-label="Close"><Ico e="✕" size={14} /></button>
+              {composing ? <Compose preset={composing} onDone={(m) => { setComposing(null); setSelected(m.id) }} /> : sel && <MemoryDetail m={sel} readOnly={isCommunity} />}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }

@@ -12,6 +12,18 @@ Typecheck only: `npx tsc --noEmit -p .`
 
 ---
 
+## Design source #2: the team's Figma (latest)
+https://www.figma.com/proto/j2GNvOqtyjDBxuaOyzvVXC/Home-Again-UI (frames 4-33 … 4-42: title, character, home, object card, build, journal, radio, map, visit, life). The current UI follows it:
+- **Font:** Bree Serif, the closest free match to the team's Animal Crossing–style sample (`index.html`, `--display`/`--ui` in `globals.css`).
+- **Title:** the whole crayon drawing with white space around it, links above, a "knock knock!" tag. The sun sprite had a cloud fragment, now removed.
+- **Home:** room name and place/time top-left, Wardrobe and Build mode top-right, key hints bottom-left, ice cream note bottom-right, slim text+icon nav (Home, Build, Journal, Radio, Map, Life). Clicking an object opens a centred card with a picture, the latest memory as a quote, and full-width actions.
+- **Window follows the weather:** `public/art/room/window-<weather>.png` (sky recoloured from the team's night window), plus `windowFor()`. Light beams show only in sun/sunset/night.
+- **New isometric pieces**, drawn by `tools/draw_iso.py` in the room's 30° style: door (goes outside), wardrobe (opens the wardrobe), radio (opens the radio), nightstand, bookshelf, rug, floor lamp. They're SVGs whose lilac accents are recoloured at runtime (`accentSvg` in `src/game/paint.ts`). Older saves get the door/wardrobe/radio/rug added once.
+- **Colouring line art:** build mode → select a drawing → "Colour it in" opens a colouring page with a paint bucket (`bucketFill` in `src/game/paint.ts`: closes small gaps, stops at lines and at the white sticker rim). The result is stored as `item.paint` (PNG data URL).
+- **Build:** room on the left, "Add the team's drawings" sidebar on the right, a toolbar under the selected item, Save & go home.
+- **Journal and Radio** are full pages (`.page-overlay`). **Map** is `src/features/MapPage.tsx`, a hand-drawn region map with friend cards (the old `WorldMap.tsx` is unused). **Visit**: greeting with inline choices top-left, home info + guestbook panel on the right.
+- **Clothes:** the chest contour lines were erased from the sweater sketch, and outfit fills now reach the outline so the body sketch doesn't show through.
+
 ## Where things stand
 
 The team's design document is [`docs/Rekindle.pdf`](docs/Rekindle.pdf). **It is the source of truth for the look.** Its direction, summarised:
@@ -74,7 +86,8 @@ Still used, or kept for later:
 - One sample room for every home. The old templates still exist but aren't shown.
 - No collision: you can walk through furniture. Items can be placed anywhere.
 - Most team items are drawn front-on, so they read as stickers in the isometric room.
-- The Time Capsule view still renders capsules in the old room style. It should switch to `IsoRoom` with the capsule's `iso` snapshot.
+- Front-facing team drawings (plushies, tech, toys) still read as stickers in the isometric room. The big furniture now has isometric versions; more could be redrawn with `tools/draw_iso.py`.
+- The street (`Neighbourhood.tsx`) and the character creator still use the earlier layout, restyled by CSS only.
 - Dropped assets: the basketball and frisbee (cut off at the page edge in the PDF). The middle-part hairstyle's sideburns were trimmed (they landed on the cheeks).
 - We never received the Rekindle challenge pack's exact problem statement. Check the demo against it.
 - Uploaded mixtape audio lasts for the session only. Big photos can fill localStorage (there's a warning).

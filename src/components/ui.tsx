@@ -12,13 +12,12 @@ export function Nav() {
   const screen = useUI((u) => u.screen.name)
   const overlay = useUI((u) => u.overlay?.name)
   const items = [
-    { id: 'home', label: 'Home', color: '#F5875F', icon: <HomeIcon />, on: () => go({ name: 'home' }) },
-    { id: 'build', label: 'Build', color: '#FFB238', icon: <Hammer />, on: () => go({ name: 'build' }) },
-    { id: 'map', label: 'Explore', color: '#3FBFA0', icon: <MapIcon />, on: () => go({ name: 'map' }) },
-    { id: 'journal', label: 'Journal', color: '#FF8FA3', icon: <BookHeart />, on: () => openOverlay({ name: 'journal' }) },
-    { id: 'radio', label: 'Radio', color: '#B08CF0', icon: <RadioIcon />, on: () => openOverlay({ name: 'radio' }) },
-    { id: 'chapters', label: 'Life', color: '#52B6E8', icon: <Hourglass />, on: () => go({ name: 'chapters' }) },
-    { id: 'profile', label: 'Profile', color: '#7CC56B', icon: <UserRound />, on: () => go({ name: 'profile' }) },
+    { id: 'home', label: 'Home', color: '', icon: <HomeIcon />, on: () => go({ name: 'home' }) },
+    { id: 'build', label: 'Build', color: '', icon: <Hammer />, on: () => go({ name: 'build' }) },
+    { id: 'journal', label: 'Journal', color: '', icon: <BookHeart />, on: () => openOverlay({ name: 'journal' }) },
+    { id: 'radio', label: 'Radio', color: '', icon: <RadioIcon />, on: () => openOverlay({ name: 'radio' }) },
+    { id: 'map', label: 'Map', color: '', icon: <MapIcon />, on: () => go({ name: 'map' }) },
+    { id: 'chapters', label: 'Life', color: '', icon: <Hourglass />, on: () => go({ name: 'chapters' }) },
   ]
   return (
     <nav className="nav" aria-label="Main navigation">
@@ -26,7 +25,7 @@ export function Nav() {
         const on = overlay ? overlay === i.id : screen === i.id || (i.id === 'map' && (screen === 'visit' || screen === 'neighbourhood'))
         return (
           <button key={i.id} className={on ? 'on' : ''} onClick={() => { sfx('click'); i.on() }} aria-current={on ? 'page' : undefined}>
-            <span className="app" style={{ background: i.color }} aria-hidden>{i.icon}</span>
+            <span className="app" aria-hidden>{i.icon}</span>
             <span>{i.label}</span>
           </button>
         )

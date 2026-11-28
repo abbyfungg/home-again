@@ -3,7 +3,7 @@ import type { Screen } from '../state/store'
 
 // Code-split each screen so the first load only ships Welcome / Onboarding / Home.
 const BuildScreen = lazy(() => import('../features/IsoBuild').then((m) => ({ default: m.IsoBuild })))
-const WorldMap = lazy(() => import('../features/WorldMap').then((m) => ({ default: m.WorldMap })))
+const WorldMap = lazy(() => import('../features/MapPage').then((m) => ({ default: m.MapPage })))
 const VisitScreen = lazy(() => import('../features/Visit').then((m) => ({ default: m.VisitScreen })))
 const Neighbourhood = lazy(() => import('../features/Neighbourhood').then((m) => ({ default: m.Neighbourhood })))
 const LifeScreen = lazy(() => import('../features/Life').then((m) => ({ default: m.LifeScreen })))

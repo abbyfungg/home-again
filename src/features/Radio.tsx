@@ -94,83 +94,65 @@ export function Radio({ homeId }: { homeId?: string }) {
     toast('Saved to your journal', '📒')
   }
 
+  const title = homeId ? `${communityHomeById(homeId)?.owner.name}'s radio` : 'Home radio'
   return (
-    <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeOverlay}>
-      <motion.div initial={{ y: 60, scale: 0.9 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 18 }} onClick={(e) => e.stopPropagation()} style={{ marginTop: 40 }} role="dialog" aria-modal aria-label="Radio">
-        <div className="radio-body">
-          <div className="radio-handle" />
-          <button className="modal-close" onClick={closeOverlay} aria-label="Close radio"><X size={20} /></button>
-          <div style={{ display: 'flex', gap: 20, alignItems: 'stretch' }}>
-            <div className={`speaker ${isPlaying ? 'playing' : ''}`} aria-hidden />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', color: '#fff' }}>
-                <h2 style={{ fontSize: '1.5rem', textShadow: '0 2px 0 rgba(0,0,0,0.15)' }}>{homeId ? communityHomeById(homeId)?.name + ' radio' : 'Home Radio'}</h2>
-                <span style={{ fontFamily: 'var(--display)', fontSize: 22 }}>{freq.toFixed(1)} FM</span>
-              </div>
-              <div className="dial-window" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tuneTo(MIN + ((e.clientX - r.left) / r.width) * (MAX - MIN), true) }} role="slider" aria-label="Tuning dial" aria-valuemin={MIN} aria-valuemax={MAX} aria-valuenow={freq} tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'ArrowRight') { const n = stations.find((s) => s.freq > freq + 0.1); if (n) tuneTo(n.freq, true) } if (e.key === 'ArrowLeft') { const p = [...stations].reverse().find((s) => s.freq < freq - 0.1); if (p) tuneTo(p.freq, true) } }}>
-                {Array.from({ length: 41 }).map((_, i) => <div key={i} style={{ position: 'absolute', left: `${(i / 40) * 100}%`, bottom: 0, width: 1.5, height: i % 5 === 0 ? 14 : 7, background: '#6B4F3A' }} />)}
-                {stations.map((s) => (
-                  <div key={s.id} style={{ position: 'absolute', left: `${pct(s.freq)}%`, top: 6, transform: 'translateX(-50%)', fontSize: 10, fontWeight: 800, whiteSpace: 'nowrap', color: s.id === station.id && tuned ? '#F5875F' : '#6B4F3A' }}>
-                    {s.name}
-                  </div>
-                ))}
-                <div className="dial-needle" style={{ left: `${pct(freq)}%` }} />
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {stations.map((s) => <button key={s.id} className={`btn sm ${s.id === station.id && tuned ? 'active' : ''}`} onClick={() => tuneTo(s.freq, true)}>{s.name}</button>)}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 18, marginTop: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="cassette">
-              <div style={{ position: 'absolute', top: 10, left: 14, right: 14, height: 34, background: '#FFE3A8', borderRadius: 6, padding: '2px 8px', overflow: 'hidden' }}>
-                <div className="hand" style={{ fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tuned ? track?.title ?? '—' : '~ static ~'}</div>
-              </div>
-              <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, display: 'flex', justifyContent: 'space-around' }}>
-                <div className={`reel ${isPlaying ? 'spinning' : ''}`} /><div className={`reel ${isPlaying ? 'spinning' : ''}`} />
+    <motion.div className="page-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Radio">
+      <div className="page-inner">
+        <header className="page-head">
+          <div><h1>{title}</h1><p>Your memories, read aloud. Home sounds. Mixtapes. Other people's homes.</p></div>
+          <button className="btn icon" onClick={closeOverlay} aria-label="Close radio"><X size={18} /></button>
+        </header>
+        <div className="radio-page">
+          <div>
+            <div className="radio-set">
+              <div className="radio-antenna" style={{ rotate: isPlaying ? '-2deg' : '0deg' }} aria-hidden />
+              <div className="radio-brand hand">home again</div>
+              <div className={`radio-grille ${isPlaying ? 'playing' : ''}`} aria-hidden>{Array.from({ length: 37 }).map((_, i) => <i key={i} />)}</div>
+              <div className="radio-right">
+                <div className="radio-display" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tuneTo(MIN + ((e.clientX - r.left) / r.width) * (MAX - MIN), true) }}
+                  role="slider" aria-label="Tuning dial" aria-valuemin={MIN} aria-valuemax={MAX} aria-valuenow={freq} tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'ArrowRight') { const n = stations.find((s) => s.freq > freq + 0.1); if (n) tuneTo(n.freq, true) } if (e.key === 'ArrowLeft') { const q = [...stations].reverse().find((s) => s.freq < freq - 0.1); if (q) tuneTo(q.freq, true) } }}>
+                  <div className="ticks">{Array.from({ length: 31 }).map((_, i) => <i key={i} style={{ height: i % 5 === 0 ? 12 : 7 }} />)}</div>
+                  <div className="needle" style={{ left: `${pct(freq)}%` }} />
+                  <div className="readout"><b>{freq.toFixed(1)} FM</b><span>{tuned ? station.name.toUpperCase() : '~ static ~'}</span></div>
+                </div>
+                <div className="radio-knobs">
+                  <div><div className="r-knob" style={{ transform: `rotate(${(freq - MIN) * 14}deg)` }} onPointerDown={onKnobDown} onPointerMove={onKnobMove} onPointerUp={onKnobUp} title="Drag to tune" /><span>tune</span></div>
+                  <label><input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setState((st) => ({ ...st, settings: { ...st.settings, volume: +e.target.value } }))} aria-label="Volume" className="sr-only" />
+                    <div className="r-knob" style={{ transform: `rotate(${volume * 270 - 135}deg)` }} onClick={() => setState((st) => ({ ...st, settings: { ...st.settings, volume: st.settings.volume >= 1 ? 0.2 : Math.round((st.settings.volume + 0.2) * 10) / 10 } }))} /><span>volume</span></label>
+                </div>
               </div>
             </div>
-            <div style={{ flex: 1, minWidth: 220, background: '#FFFBF0', borderRadius: 20, padding: 12, boxShadow: 'inset 0 3px 8px rgba(107,79,58,0.15)' }}>
-              <div className="label">{station.name} · {station.blurb}</div>
-              <div className="scroll-y" style={{ maxHeight: 112, marginTop: 6 }}>
-                {tracks.map((t, i) => (
-                  <button key={t.id} onClick={() => start(station, i)} style={{ display: 'flex', width: '100%', gap: 8, padding: '4px 6px', borderRadius: 10, border: 'none', background: track?.id === t.id ? '#FFF1C2' : 'transparent', textAlign: 'left', fontSize: 14, fontWeight: track?.id === t.id ? 800 : 600 }}>
-                    <span>{t.type === 'speech' ? '🗣' : t.type === 'recording' ? '🎙' : t.type === 'ambient' ? '🌧' : '🎵'}</span>
-                    <span style={{ flex: 1 }}>{t.title}</span>
-                    {track?.id === t.id && isPlaying && <span className="twinkle">♪</span>}
-                  </button>
-                ))}
-              </div>
-              {player.track?.type === 'speech' && isPlaying && <div style={{ fontSize: 12, marginTop: 6, opacity: 0.8 }}>Caption: “{player.track.source.slice(0, 120)}…”</div>}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 16, flexWrap: 'wrap' }}>
-            <button className="btn icon" aria-label="Previous track" onClick={() => start(station, (tracks.findIndex((t) => t.id === track?.id) - 1 + tracks.length) % tracks.length)}><SkipBack size={20} /></button>
-            <button className="btn icon primary" aria-label={isPlaying ? 'Pause' : 'Play'} style={{ width: 56, height: 56, borderRadius: '50%' }} onClick={() => (isPlaying ? pauseTrack() : player.track && player.stationId === station.id ? resumeTrack() : start(station, Math.max(0, tracks.findIndex((t) => t.id === track?.id))))}>{isPlaying ? <Pause size={24} /> : <Play size={24} />}</button>
-            <button className="btn icon" aria-label="Stop" onClick={() => stopTrack()}><Square size={18} /></button>
-            <button className="btn icon" aria-label="Next track" onClick={() => start(station, (tracks.findIndex((t) => t.id === track?.id) + 1) % tracks.length)}><SkipForward size={20} /></button>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#fff', fontWeight: 800 }}>Vol
-              <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setState((s) => ({ ...s, settings: { ...s.settings, volume: +e.target.value } }))} aria-label="Volume" />
-            </label>
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-              <div className="knob" style={{ transform: `rotate(${(freq - MIN) * 14}deg)` }} onPointerDown={onKnobDown} onPointerMove={onKnobMove} onPointerUp={onKnobUp} title="Drag to tune" aria-hidden />
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-            {!homeId && <button className={`btn sm ${rec ? 'primary' : 'rose'}`} onClick={record}><Mic size={15} /> {rec ? 'Stop & save recording' : 'Record a voice memory'}</button>}
-            {!homeId && station.id === 'mixtape' && (
-              <>
-                <button className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={15} /> Add music I own</button>
+            <div className="radio-controls">
+              <button className="btn icon" aria-label="Previous track" onClick={() => start(station, (tracks.findIndex((t) => t.id === track?.id) - 1 + tracks.length) % tracks.length)}><SkipBack size={16} /></button>
+              <button className="btn primary" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => (isPlaying ? pauseTrack() : player.track && player.stationId === station.id ? resumeTrack() : start(station, Math.max(0, tracks.findIndex((t) => t.id === track?.id))))}>{isPlaying ? <><Pause size={16} /> Pause</> : <><Play size={16} /> Play</>}</button>
+              <button className="btn icon" aria-label="Stop" onClick={() => stopTrack()}><Square size={14} /></button>
+              <button className="btn icon" aria-label="Next track" onClick={() => start(station, (tracks.findIndex((t) => t.id === track?.id) + 1) % tracks.length)}><SkipForward size={16} /></button>
+              {!homeId && <button className={`btn sm ${rec ? 'primary' : ''}`} onClick={record}><Mic size={14} /> {rec ? 'Stop & save recording' : 'Record a voice memory'}</button>}
+              <button className="btn sm" onClick={saveToJournal}><BookmarkPlus size={14} /> Save to journal</button>
+              {!homeId && station.id === 'mixtape' && (<>
+                <button className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={14} /> Add music I own</button>
                 <input ref={fileRef} type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { uploaded.push({ id: 'up-' + Date.now(), title: f.name.replace(/\.[^.]+$/, ''), type: 'file', source: URL.createObjectURL(f), credit: 'your music' }); toast('Added to My Mixtape for this session', '🎵'); setTrackIdx(tracks.length) } }} />
-              </>
-            )}
-            <button className="btn sm butter" onClick={saveToJournal}><BookmarkPlus size={15} /> Save to journal</button>
+              </>)}
+            </div>
+            <div className="now-playing paper-card">
+              <div className="label">Now playing</div>
+              <div>{tuned ? track?.title ?? '—' : 'Static between stations…'}</div>
+              {player.track?.type === 'speech' && isPlaying && <div style={{ fontSize: 12, marginTop: 4, opacity: 0.75 }}>“{player.track.source.slice(0, 120)}…”</div>}
+              <div className="np-tracks">{tracks.map((t, i) => <button key={t.id} className={track?.id === t.id ? 'on' : ''} onClick={() => start(station, i)}>{t.title}</button>)}</div>
+            </div>
           </div>
+          <aside className="paper-card stations">
+            <h2>Stations</h2>
+            {stations.map((st) => (
+              <button key={st.id} className={`station ${st.id === station.id && tuned ? 'on' : ''}`} onClick={() => tuneTo(st.freq, true)}>
+                <b>{st.freq.toFixed(1)}</b><span><span className="st-name">{st.name}</span><span className="st-blurb">{st.blurb}</span></span>
+                {st.id === station.id && tuned && isPlaying && <em>♪ on air</em>}
+              </button>
+            ))}
+          </aside>
         </div>
-      </motion.div>
+      </div>
     </motion.div>
   )
 }

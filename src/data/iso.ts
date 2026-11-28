@@ -14,8 +14,8 @@ export const FLOOR: [number, number][] = [[49.4, 52], [93, 73.6], [49.4, 95], [6
 
 export type Layer = 'wall' | 'floor' | 'surface'
 export type Cat = 'furniture' | 'decor' | 'tech' | 'toys' | 'stuff' | 'play'
-export type IsoAction = 'sleep' | 'window' | 'books' | 'water' | 'diary' | 'sit' | 'radio' | 'photo' | 'hug' | 'poster' | 'phone' | 'memories' | 'wardrobe' | 'play' | 'snack'
-export type IsoDef = { type: string; name: string; src: string; w: number; layer: Layer; cat: Cat; tint?: boolean; flat?: boolean; act?: IsoAction; blurb: string }
+export type IsoAction = 'door' | 'sleep' | 'window' | 'books' | 'water' | 'diary' | 'sit' | 'radio' | 'photo' | 'hug' | 'poster' | 'phone' | 'memories' | 'wardrobe' | 'play' | 'snack'
+export type IsoDef = { type: string; name: string; src: string; w: number; layer: Layer; cat: Cat; tint?: boolean; flat?: boolean; accent?: boolean; act?: IsoAction; blurb: string }
 
 const R = '/art/room/'
 const I = '/art/items/'
@@ -34,6 +34,14 @@ export const ISO_DEFS: IsoDef[] = [
   { type: 'desk', name: 'Corner desk', src: R + 'desk.png', w: 27.3, layer: 'floor', cat: 'furniture', act: 'diary', blurb: 'Homework, late-night chats, and a lot of doodles.' },
   { type: 'monitors', name: 'Two monitors', src: R + 'monitors.png', w: 19, layer: 'surface', cat: 'tech', act: 'diary', blurb: 'One for homework, one for everything else.' },
   { type: 'chair', name: 'Lilac desk chair', src: R + 'chair.png', w: 15.9, layer: 'floor', cat: 'furniture', act: 'sit', blurb: 'Spins exactly three times if you push hard.' },
+  // drawn for the room in the same isometric style (accent colour can be changed)
+  { type: 'door', name: 'Front door', src: R + 'door.svg', w: 10.5, layer: 'wall', cat: 'furniture', act: 'door', accent: true, blurb: 'The way out to the street. It sticks a little in summer.' },
+  { type: 'wardrobe', name: 'Wardrobe', src: R + 'wardrobe.svg', w: 13.5, layer: 'floor', cat: 'furniture', act: 'wardrobe', accent: true, blurb: 'Every outfit you ever loved is still in here somewhere.' },
+  { type: 'radio', name: 'Old radio', src: R + 'radio.svg', w: 8.5, layer: 'surface', cat: 'tech', act: 'radio', accent: true, blurb: 'Tune it slowly. Home is on 94.2.' },
+  { type: 'nightstand-iso', name: 'Mushroom lamp nightstand', src: R + 'nightstand-iso.svg', w: 9.5, layer: 'floor', cat: 'furniture', accent: true, blurb: 'The lamp clicks twice before it turns on.' },
+  { type: 'bookshelf', name: 'Low bookshelf', src: R + 'bookshelf.svg', w: 14, layer: 'floor', cat: 'furniture', act: 'books', accent: true, blurb: 'Every book you were ever told to give back.' },
+  { type: 'rug', name: 'Round rug', src: R + 'rug.svg', w: 22, layer: 'floor', cat: 'decor', accent: true, blurb: 'Soft enough to lie on and read.' },
+  { type: 'floorlamp', name: 'Floor lamp', src: R + 'floorlamp.svg', w: 5.5, layer: 'floor', cat: 'decor', blurb: 'Warm light for late nights.' },
   // team drawings — furniture
   d('bigbed', 'Big comfy bed', 40, 'floor', 'furniture', 'sleep', 'Room for you, two pillows and a cat.'),
   d('nightstand', 'Mushroom lamp nightstand', 13, 'floor', 'furniture', undefined, 'The lamp clicks twice before it turns on.'),
@@ -127,25 +135,33 @@ export function sampleRoom(): IsoItem[] {
     L('desk', 1164, 998, 459, 454),
     L('monitors', 1237, 872, 320, 268, 72.4),
     L('chair', 1125, 1072, 267, 404),
+    { id: id('door'), type: 'door', x: 91.5, y: 72.5, w: 10.5 },
+    { id: id('wardrobe'), type: 'wardrobe', x: 14.5, y: 79, w: 13.5, flip: true },
+    { id: id('radio'), type: 'radio', x: 84.5, y: 62, w: 7, z: 72.6 },
+    { id: id('rug'), type: 'rug', x: 47, y: 90, w: 22, z: 60 },
   ]
 }
 
 /** Light-beam overlay from the window (drawn by the team). */
 export const LIGHT = { src: R + 'light.png', ...box(622, 248, 189, 801) }
 export const SHELL = R + 'shell.png'
+/** The window follows the weather (sky recoloured from the team's night window). */
+export const windowFor = (weather?: string) => (!weather || weather === 'night' ? R + 'window.png' : R + `window-${weather}.png`)
 
-/** Rooms for the sample neighbours, built from the team's drawings. */
-const P = (type: string, x: number, y: number, w?: number, tint?: string, z?: number): IsoItem => ({ id: `c-${type}-${x}-${y}`, type, x, y, w: w ?? isoDef(type).w, tint, z })
-const WIN: IsoItem = { id: 'c-window', type: 'window', ...box(526, 173, 391, 943) }
+/** Rooms for the sample neighbours, built from the room pieces (+ a few of the team's plush drawings). */
+const P = (type: string, x: number, y: number, w?: number, tint?: string, z?: number, flip?: boolean): IsoItem => ({ id: `c-${type}-${x}-${y}`, type, x, y, w: w ?? isoDef(type).w, tint, z, flip })
+const B = (type: string, x: number, y: number, w: number, h: number, z?: number, tint?: string): IsoItem => ({ id: `c-${type}-${x}`, type, ...box(x, y, w, h), z, tint })
+const WIN = B('window', 526, 173, 391, 943)
+const DOOR = (tint?: string) => P('door', 91.5, 72.5, 10.5, tint)
 export const COMMUNITY_ISO: Record<string, IsoItem[]> = {
-  'home-hk': [WIN, P('photostring', 72, 40, 19, '#FFF0BF'), P('poster-b', 84, 50, 9, '#D6E8F6'), P('bigbed', 34, 79, 38, '#F7D6DF'), P('nightstand', 52, 64, 11, '#E8DCCF'),
-    P('desk', 74, 75, 26), P('recordplayer', 74, 59, 11, '#FBDCC8', 75.1), P('kitten', 58, 88, 7, '#FFF0BF'), P('plant', 86, 70, 8)],
-  'home-sh': [WIN, P('artprint', 74, 44, 12), P('bearwardrobe', 70, 66, 17), P('bearbed', 30, 78, 26), P('storybooks', 52, 66, 8, '#D9EFD3'),
-    P('teddy', 46, 88, 8, '#FBDCC8'), P('xylophone', 62, 86, 10, '#FFF0BF'), P('pillow', 37, 90, 9, '#E4D6F6')],
-  'home-ca': [WIN, P('poster-a', 70, 42, 10, '#D9EFD3'), P('poster-c', 82, 50, 8, '#FFF0BF'), P('bunkbed', 30, 78, 30), P('train', 62, 76, 14, '#D6E8F6'),
-    P('blocks', 47, 88, 8, '#F7D6DF'), P('dino', 72, 88, 8, '#D9EFD3'), P('beachball', 56, 95, 7, '#FFF0BF'), P('kidbackpack', 82, 74, 8, '#FBDCC8')],
-  'home-dorm': [WIN, P('poster-c', 68, 42, 8, '#E4D6F6'), P('notif-heart', 80, 38, 6, '#F7D6DF'), P('bigbed', 33, 79, 36, '#D6E8F6'), P('studydesk', 73, 74, 30, '#E8DCCF'),
-    P('ringlight', 56, 70, 10), P('skincare', 47, 90, 9, '#F7D6DF'), P('hoodie', 62, 90, 11, '#E4D6F6')],
-  'home-jp': [WIN, P('photostring', 74, 42, 18, '#D9EFD3'), P('bearbed', 30, 78, 26), P('playkitchen', 74, 70, 15, '#FFF0BF'), P('piggybank', 52, 66, 8, '#F7D6DF'),
-    P('bunny', 46, 88, 7, '#FFFFFF'), P('chick', 60, 90, 7, '#FFF0BF'), P('plant', 84, 74, 8)],
+  'home-hk': [WIN, DOOR('#F7D6DF'), P('photostring', 72, 40, 19), B('lilac-bed', 589, 796, 1023, 586), B('desk', 1164, 998, 459, 454), P('radio', 74, 58, 8, '#F7B7C3', 72.6),
+    P('rug', 46, 90, 22, '#F7B7C3', 60), P('kitten', 58, 89, 7), P('floorlamp', 86, 82, 5.5)],
+  'home-sh': [WIN, DOOR('#D9EFD3'), P('bookshelf', 72, 66, 15, '#BFD8C8'), P('bearbed', 30, 78, 26), P('nightstand-iso', 47, 63, 9, '#D9EFD3'),
+    P('rug', 50, 90, 22, '#D9EFD3', 60), P('teddy', 42, 89, 8), P('wardrobe', 84, 80, 12, '#D9EFD3')],
+  'home-ca': [WIN, DOOR('#D6E8F6'), P('bunkbed', 30, 78, 30), P('bookshelf', 72, 66, 15, '#D6E8F6'), P('rug', 52, 90, 22, '#A9CBEF', 60),
+    P('dino', 62, 88, 8), P('blocks', 46, 92, 7), P('floorlamp', 85, 80, 5.5)],
+  'home-dorm': [WIN, DOOR('#FFF0BF'), B('lilac-bed', 589, 796, 1023, 586), B('desk', 1164, 998, 459, 454), B('monitors', 1237, 872, 320, 268, 72.4), B('chair', 1125, 1072, 267, 404),
+    P('rug', 46, 91, 22, '#FFE08A', 60), P('ringlight', 30, 88, 9)],
+  'home-jp': [WIN, DOOR('#FBDCC8'), P('bearbed', 30, 78, 26), P('bookshelf', 72, 66, 15, '#FBDCC8'), P('nightstand-iso', 47, 63, 9, '#FBDCC8'),
+    P('rug', 52, 90, 22, '#F5B58E', 60), P('bunny', 46, 89, 7), P('chick', 60, 91, 7), P('plant', 84, 78, 8)],
 }

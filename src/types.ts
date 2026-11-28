@@ -71,7 +71,7 @@ export type Avatar = {
   bottom?: string
   style?: 'sweater' | 'tee'
 }
-export type IsoItem = { id: string; type: string; x: number; y: number; w: number; z?: number; flip?: boolean; tint?: string; label?: string; imageUrl?: string }
+export type IsoItem = { id: string; type: string; x: number; y: number; w: number; z?: number; flip?: boolean; tint?: string; paint?: string; label?: string; imageUrl?: string }
 export type HairCut = 'ponytail' | 'long' | 'curly' | 'spiky' | 'part'
 
 export type Player = {

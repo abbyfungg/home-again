@@ -36,7 +36,7 @@ export function Welcome() {
   const knock = () => enter(() => go({ name: hasPlayer ? 'home' : 'onboarding' }))
 
   return (
-    <div className="crayon-screen" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') knock() }}>
+    <div className="crayon-screen" tabIndex={-1} ref={(el) => el?.focus()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') knock() }}>
       <motion.div className="crayon-art"
         animate={phase === 'in' ? { scale: 5.5, opacity: 0.0 } : { scale: 1, opacity: 1 }}
         transition={{ duration: phase === 'in' ? 0.85 : 0.4, ease: [0.55, 0, 0.75, 0.3] }}
@@ -52,18 +52,18 @@ export function Welcome() {
           <img src={C + 'door.jpg'} alt="" draggable={false} />
         </button>
         {phase === 'idle' && (
-          <div className="cr-knock hand" style={{ left: `${DOOR.l + DOOR.w + 1.5}%`, top: `${DOOR.t - 2}%` }} aria-hidden>
-            <svg viewBox="0 0 90 60" className="cr-arrow"><path d="M86 6 C 60 4, 30 14, 10 46 M10 46 l 3 -16 M10 46 l 15 -6" fill="none" stroke="#3E6FD8" strokeWidth="3.5" strokeLinecap="round" /></svg>
-            knock knock!
-          </div>
+          <button className="cr-knock" style={{ left: `${DOOR.l + DOOR.w + 1}%`, top: `${DOOR.t + 1}%` }} onClick={knock} tabIndex={-1} aria-hidden>
+            knock knock! <span aria-hidden>✊</span>
+          </button>
         )}
       </motion.div>
       {phase === 'idle' && (
         <nav className="cr-links hand" aria-label="Other ways in">
           {hasPlayer && <button onClick={() => enter(() => go({ name: 'onboarding' }))}>draw a new home</button>}
-          <button onClick={() => { ensure(); go({ name: 'map' }) }}>peek at the neighbourhood →</button>
+          <button onClick={() => { ensure(); go({ name: 'map' }) }}>peek at the neighbourhood</button>
         </nav>
       )}
+      {phase === 'idle' && <p className="cr-tip">Tip: click the door (or press Enter) to knock</p>}
     </div>
   )
 }
