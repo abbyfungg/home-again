@@ -77,6 +77,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
   const target = useRef<{ x: number; y: number } | null>(null)
   const posRef = useRef(pos); posRef.current = pos
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null)
+  const pressedItem = useRef(false) // a press that started on an item is never a 'click on the floor'
 
   const interactive = items.filter((it) => isoDef(it.type).act)
   const near = mode === 'play' ? interactive.map((it) => ({ it, d: Math.hypot(anchor(it).x - pos.x, (anchor(it).y - pos.y) * 1.4) })).filter((o) => o.d < 17).sort((a, b) => a.d - b.d)[0]?.it : undefined
@@ -132,7 +133,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
   }
 
   const onFloorClick = (e: React.MouseEvent) => {
-    if (mode === 'build') { if (!(e.target as HTMLElement).closest('.iso-sprite')) onSelect?.(null); return }
+    if (mode === 'build') { if (pressedItem.current) { pressedItem.current = false; return } if (!(e.target as HTMLElement).closest('.iso-sprite')) onSelect?.(null); return }
     if (mode !== 'play') return
     const p = toPct(e)
     if (inPoly(p.x, p.y, FLOOR)) target.current = p
@@ -173,7 +174,7 @@ export function IsoRoom({ items, mode, avatar, chapter, onInteract, selectedId, 
             style={{ zIndex: Math.round(depthOf(it) * 10) }}
             onClick={(e) => { e.stopPropagation(); if (mode === 'play' && def.act) onInteract?.(it); if (mode === 'build') onSelect?.(it.id) }}
             onPointerDown={mode === 'build' ? (e) => {
-              e.stopPropagation(); onSelect?.(it.id)
+              e.stopPropagation(); pressedItem.current = true; onSelect?.(it.id)
               const p = toPct(e); drag.current = { id: it.id, dx: p.x - it.x, dy: p.y - it.y }
               ;(e.currentTarget.parentElement as HTMLElement).setPointerCapture?.(e.pointerId)
             } : undefined} />
